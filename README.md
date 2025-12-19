@@ -1,1 +1,112 @@
-# task-6-client-server-application
+# Задание 6. Клиент-серверное приложение
+
+Требуется реализовать:
+
+1. Серверный компонент системы управления и исполнения параметрированными функциями:
+   - Система оперирует основным типом объекта — параметрированной функцией вещественных переменных $y=f(x,\lambda)$
+   - Объектами функций можно управлять (создание, обновление, запрос, удаление) — CRUD
+   - Можно запрашивать вычисление функций на входных параметрах х
+   - Запрос функции позволяет получить ее имя, сигнатуру входа, сигнатуры выхода, набор параметров
+   - Система предоставляет два интерфейса:
+     * асинхронный НТТР RESTful АРI
+     * CLI
+2. Примеры клиентских приложений, обращающихся к системе через API и через CLI
+
+---
+
+## Установка проекта
+
+Скачайте проект на компьютер:
+```
+git clone https://github.com/verycoolteam/task-6-client-server.git
+```
+
+- Установите [Python](https://www.python.org/downloads/) (рекомендуется 3.9+).
+- Откройте консоль в папке проекта и создайте там виртуальное окружение
+
+```
+python -m venv venv
+```
+
+Активируйте данное виртуальное окружение
+   - Windows:
+     ```
+     venv\Scripts\activate
+     ```
+
+   - Linux:
+     ```
+     source venv/bin/activate
+     ```
+
+- Установите все необходимые модули для работы приложения
+```
+pip install -r requirements.txt
+```
+
+---
+
+### Запуск проекта
+
+Запуск сервера:
+```
+uvicorn main:app --reload
+```
+Сервер будет доступен по адресу: <http://localhost:8000>
+
+---
+
+### Проверка работы
+
+#### **Через CLI (`ui.py`)**
+
+```bash
+# Создать функцию
+python ui.py create linear \
+  --code "def linear(x, a, b): return a * x + b" \
+  --input-params x \
+  --param-names a --param-names b \
+  --output-type float \
+  --description "Линейная функция"
+
+# Выполнить функцию
+python ui.py execute linear --input x=10 --param a=2 --param b=3
+
+# Посмотреть список функций
+python ui.py funclist
+
+# Получить информацию о функции
+python ui.py info linear
+```
+
+#### **Через API (например, `curl`)**
+
+```bash
+# Создать функцию
+curl -X POST "http://localhost:8000/functions/" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "metadata": {
+      "name": "quadratic",
+      "signature": {
+        "input_params": ["x"],
+        "output_type": "float",
+        "param_names": ["a", "b", "c"]
+      },
+      "description": "Квадратичная функция: y = a*x^2 + b*x + c"
+    },
+    "code": "def quadratic(x, a, b, c): return a * x**2 + b * x + c"
+  }'
+
+# Выполнить функцию (замените <ID> на реальный ID из ответа создания)
+curl -X POST "http://localhost:8000/functions/<ID>/execute" \
+  -H "Content-Type: application/json" \
+  -d '{"input_values": {"x": 2}, "param_values": {"a": 1, "b": -3, "c": 2}}'
+```
+
+> 💡 Документация API доступна по адресу:  
+> <http://localhost:8000/docs> (Swagger UI)
+
+---
+
+Всё готово! Приятной работы 🚀

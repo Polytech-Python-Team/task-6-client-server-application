@@ -1,126 +1,95 @@
 import click
-import requests
-import json
-from typing import Dict, Optional
+from function_manager import FunctionManager
+from models import FunctionCreate, FunctionMetadata, FunctionSignature, FunctionExecuteRequest
 
-BASE_URL = "http://localhost:8000"
-
-
-class FunctionCLIError(Exception):
-    """Базовый класс для ошибок CLI"""
-    pass
-
-
-def api_request(method: str, endpoint: str, data: Optional[Dict] = None) -> Dict:
-    """Выполняет запрос к API и обрабатывает ошибки"""
-    url = f"{BASE_URL}{endpoint}"
-    try:
-        response = getattr(requests, method)(url, json=data)
-        response.raise_for_status()
-        return response.json()
-    except requests.exceptions.RequestException as e:
-        if response.status_code == 404:
-            raise FunctionCLIError(f"Resource not found: {endpoint}")
-        elif response.status_code == 400:
-            error = response.json().get("detail", "Bad request")
-            raise FunctionCLIError(f"Validation error: {error}")
-        else:
-            raise FunctionCLIError(f"API error: {str(e)}")
+func_manager = FunctionManager()
 
 
 @click.group()
 def cli():
-    """Система управления параметризованными функциями"""
+    """Управление параметризованными функциями."""
     pass
 
 
 @cli.command()
 @click.argument('name')
-@click.option('--code', required=True, help="Код функции (должен содержать def f(x, ...))")
-@click.option('--params', required=True, type=str, help="Параметры λ в формате JSON")
-@click.option('--input-signature', required=True, type=str, help="Сигнатура входа (JSON-массив)")
-@click.option('--output-signature', required=True, help="Сигнатура выхода")
-def create(name: str, code: str, params: str, input_signature: str, output_signature: str):
-    """Создает новую функцию"""
+@click.option('--code', prompt='Код функции', help='Тело функции на Python')
+@click.option('--input-param', '-i', multiple=True, required=True, help='Имя входного параметра x')
+@click.option('--param-name', '-p', multiple=True, required=True, help='Имя параметра λ')
+@click.option('--output-type', '-o', type=click.Choice(['int', 'float', 'str', 'bool']), default='float',
+              help='Тип возвращаемого значения')
+@click.option('--description', '-d', default='', help='Описание функции')
+def create(name, code, input_param, param_name, output_type, description):
+    """Создать новую функцию."""
+    signature = FunctionSignature(input_params=list(input_param), param_names=list(param_name), output_type=output_type)
+    metadata = FunctionMetadata(name=name, signature=signature, description=description)
+    function_create = FunctionCreate(metadata=metadata, code=code)
     try:
-        params_dict = json.loads(params)
-        input_sig = json.loads(input_signature)
-
-        response = api_request('post', '/functions', {
-            "name": name,
-            "code": code,
-            "params": params_dict,
-            "input_signature": input_sig,
-            "output_signature": output_signature
-        })
-        click.echo(click.style("[DONE] Function created successfully", fg='green'))
-    except (json.JSONDecodeError, FunctionCLIError) as e:
-        click.echo(click.style(f"[ERROR] {str(e)}", fg='red'))
-        raise click.Abort()
+        result = func_manager.create_function(function_create)
+        click.echo(f"✅ Функция '{result.metadata.name}' успешно создана. ID: {result.id}")
+    except Exception as e:
+        click.echo(f"❌ Ошибка: {e}")
 
 
 @cli.command()
-@click.argument('name')
-def get(name: str):
-    """Получает метаданные функции"""
-    try:
-        response = api_request('get', f'/functions/{name}')
-        click.echo(json.dumps(response, indent=2))
-    except FunctionCLIError as e:
-        click.echo(click.style(f"✗ Error: {str(e)}", fg='red'))
+@click.argument('func_id')
+def info(func_id):
+    """Получить информацию о функции."""
+    func = func_manager.get_function(func_id)
+    if not func:
+        click.echo(f"❌ Функция с ID '{func_id}' не найдена.")
+        return
+    click.echo(f"🔹 Имя: {func.metadata.name}")
+    click.echo(f"📝 Описание: {func.metadata.description}")
+    click.echo(f"📊 Входные параметры: {func.metadata.signature.input_params}")
+    click.echo(f"⚙️  Параметры: {func.metadata.signature.param_names}")
+    click.echo(f"📈 Тип выхода: {func.metadata.signature.output_type}")
+    click.echo(f"🧩 Код:\n{func.code}")
 
 
 @cli.command()
-@click.argument('name')
-@click.option('--code', required=True, help="Новый код функции")
-@click.option('--params', required=True, type=str, help="Новые параметры λ")
-@click.option('--input-signature', required=True, type=str, help="Новая сигнатура входа")
-@click.option('--output-signature', required=True, help="Новая сигнатура выхода")
-def update(name: str, code: str, params: str, input_signature: str, output_signature: str):
-    """Обновляет существующую функцию"""
-    try:
-        params_dict = json.loads(params)
-        input_sig = json.loads(input_signature)
-
-        response = api_request('put', f'/functions/{name}', {
-            "name": name,
-            "code": code,
-            "params": params_dict,
-            "input_signature": input_sig,
-            "output_signature": output_signature
-        })
-        click.echo(click.style("✓ Function updated successfully", fg='green'))
-    except (json.JSONDecodeError, FunctionCLIError) as e:
-        click.echo(click.style(f"✗ Error: {str(e)}", fg='red'))
-        raise click.Abort()
+def funclist():
+    """Показать список всех функций."""
+    functions = func_manager.list_functions()
+    if not functions:
+        click.echo("Нет сохраненных функций.")
+        return
+    for func in functions:
+        click.echo(f"ID: {func.id} | Имя: {func.metadata.name} | Описание: {func.metadata.description}")
 
 
 @cli.command()
-@click.argument('name')
-def delete(name: str):
-    """Удаляет функцию"""
+@click.argument('func_id')
+@click.option('--input', '-i', multiple=True, help='Входной параметр в формате key=value')
+@click.option('--param', '-p', multiple=True, help='Параметр функции в формате key=value')
+def execute(func_id, input, param):
+    """Выполнить функцию."""
+    input_dict = {}
+    for item in input:
+        key, value = item.split('=', 1)
+        input_dict[key] = float(value)
+
+    param_dict = {}
+    for item in param:
+        key, value = item.split('=', 1)
+        param_dict[key] = float(value)
+
+    request = FunctionExecuteRequest(input_values=input_dict, param_values=param_dict)
     try:
-        api_request('delete', f'/functions/{name}')
-        click.echo(click.style("✓ Function deleted successfully", fg='green'))
-    except FunctionCLIError as e:
-        click.echo(click.style(f"✗ Error: {str(e)}", fg='red'))
+        result = func_manager.execute_function(func_id, request)
+        click.echo(f"✅ Результат: {result.result} (время выполнения: {result.execution_time_ms:.2f} мс)")
+    except Exception as e:
+        click.echo(f"❌ Ошибка: {e}")
 
 
 @cli.command()
-@click.argument('name')
-@click.argument('x', type=str)
-def call(name: str, x: str):
-    """Выполняет вычисление функции"""
-    try:
-        try:
-            x_value = json.loads(x)
-        except json.JSONDecodeError:
-            x_value = x
-
-        response = api_request('post', f'/functions/{name}/call', {"x": x_value})
-        click.echo(json.dumps(response, indent=2))
-    except FunctionCLIError as e:
-        click.echo(click.style(f"✗ Error: {str(e)}", fg='red'))
+@click.argument('func_id')
+def delete(func_id):
+    """Удалить функцию."""
+    if func_manager.delete_function(func_id):
+        click.echo(f"✅ Функция с ID '{func_id}' удалена.")
+    else:
+        click.echo(f"❌ Функция с ID '{func_id}' не найдена.")
 
 
 if __name__ == '__main__':
