@@ -62,12 +62,7 @@ uvicorn main:app --reload
 
 ```bash
 # Создать функцию
-python cli.py create linear \
-  --code "def linear(x, a, b): return a * x + b" \
-  --input-params x \
-  --param-names a --param-names b \
-  --output-type float \
-  --description "Линейная функция"
+python cli.py create linear --code "def linear(x, a, b): return a * x + b" --input-param x --param-name a --param-name b --output-type float --description "Линейная функция"
 
 # Выполнить функцию
 python cli.py execute linear --input x=10 --param a=2 --param b=3
@@ -98,7 +93,6 @@ curl -X POST "http://localhost:8000/functions/" \
     "code": "def quadratic(x, a, b, c): return a * x**2 + b * x + c"
   }'
 
-# Выполнить функцию (замените <ID> на реальный ID из ответа создания)
 curl -X POST "http://localhost:8000/functions/<ID>/execute" \
   -H "Content-Type: application/json" \
   -d '{"input_values": {"x": 2}, "param_values": {"a": 1, "b": -3, "c": 2}}'

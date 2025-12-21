@@ -16,10 +16,19 @@ async def create_function(function: FunctionCreate):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@app.get("/functions/{func_id}", response_model=FunctionResponse)
-async def get_function(func_id: str):
-    """Получить информацию о функции."""
-    func = func_manager.get_function(func_id)
+@app.get("/functions/by-name/{func_name}", response_model=FunctionResponse)
+async def get_function_by_name(func_name: str):
+    """Получить информацию о функции по имени."""
+    func = func_manager.get_function_by_name(func_name)
+    if not func:
+        raise HTTPException(status_code=404, detail="Функция не найдена")
+    return func
+
+
+@app.get("/functions/{func_identifierORname}", response_model=FunctionResponse)
+async def get_function(func_identifier: str):
+    """Получить информацию о функции по имени или ID."""
+    func = func_manager.get_function(func_identifier)
     if not func:
         raise HTTPException(status_code=404, detail="Функция не найдена")
     return func
@@ -31,19 +40,19 @@ async def list_functions():
     return func_manager.list_functions()
 
 
-@app.delete("/functions/{func_id}", status_code=204)
-async def delete_function(func_id: str):
-    """Удалить функцию."""
-    if not func_manager.delete_function(func_id):
+@app.delete("/functions/{func_identifierORname}", status_code=204)
+async def delete_function(func_identifier: str):
+    """Удалить функцию по имени или ID."""
+    if not func_manager.delete_function(func_identifier):
         raise HTTPException(status_code=404, detail="Функция не найдена")
     return {"message": "Функция удалена"}
 
 
-@app.post("/functions/{func_id}/execute", response_model=FunctionExecuteResponse)
-async def execute_function(func_id: str, request: FunctionExecuteRequest):
-    """Выполнить функцию."""
+@app.post("/functions/{func_identifierORname}/execute", response_model=FunctionExecuteResponse)
+async def execute_function(func_identifier: str, request: FunctionExecuteRequest):
+    """Выполнить функцию по имени или ID."""
     try:
-        return func_manager.execute_function(func_id, request)
+        return func_manager.execute_function(func_identifier, request)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except RuntimeError as e:
