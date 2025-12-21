@@ -78,7 +78,7 @@ python cli.py info linear
 
 ```bash
 # Создать функцию
-curl -X POST "http://localhost:8000/functions/" \
+curl.exe -X POST "http://127.0.0.1:8000/functions/" \
   -H "Content-Type: application/json" \
   -d '{
     "metadata": {
@@ -93,7 +93,7 @@ curl -X POST "http://localhost:8000/functions/" \
     "code": "def quadratic(x, a, b, c): return a * x**2 + b * x + c"
   }'
 
-curl -X POST "http://localhost:8000/functions/<ID>/execute" \
+curl.exe -X POST "http://127.0.0.1:8000/functions/quadratic/execute" \
   -H "Content-Type: application/json" \
   -d '{"input_values": {"x": 2}, "param_values": {"a": 1, "b": -3, "c": 2}}'
 ```
