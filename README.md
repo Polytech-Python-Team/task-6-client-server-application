@@ -62,7 +62,7 @@ uvicorn main:app --reload
 
 ```bash
 # Создать функцию
-python ui.py create linear \
+python cli.py create linear \
   --code "def linear(x, a, b): return a * x + b" \
   --input-params x \
   --param-names a --param-names b \
@@ -70,13 +70,13 @@ python ui.py create linear \
   --description "Линейная функция"
 
 # Выполнить функцию
-python ui.py execute linear --input x=10 --param a=2 --param b=3
+python cli.py execute linear --input x=10 --param a=2 --param b=3
 
 # Посмотреть список функций
-python ui.py funclist
+python cli.py funclist
 
 # Получить информацию о функции
-python ui.py info linear
+python cli.py info linear
 ```
 
 #### **Через API (например, `curl`)**
