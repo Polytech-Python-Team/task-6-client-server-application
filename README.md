@@ -76,31 +76,31 @@ python cli.py info linear
 
 #### **Через API (например, `curl`)**
 
+- Примечание: приведенная ниже запись корректна только для выполнения в Microsoft Powershell
+
 ```bash
 # Создать функцию
-curl.exe -X POST "http://127.0.0.1:8000/functions/" \
-  -H "Content-Type: application/json" \
-  -d '{
+$body = '{
     "metadata": {
-      "name": "quadratic",
-      "signature": {
-        "input_params": ["x"],
-        "output_type": "float",
-        "param_names": ["a", "b", "c"]
-      },
-      "description": "Квадратичная функция: y = a*x^2 + b*x + c"
+        "name": "quadratic",
+        "signature": {
+            "input_params": ["x"],
+            "output_type": "float",
+            "param_names": ["a", "b", "c"]
+        },
+        "description": "Квадратичная функция: y = a*x^2 + b*x + c"
     },
     "code": "def quadratic(x, a, b, c): return a * x**2 + b * x + c"
-  }'
+}'
 
-curl.exe -X POST "http://127.0.0.1:8000/functions/quadratic/execute" \
-  -H "Content-Type: application/json" \
-  -d '{"input_values": {"x": 2}, "param_values": {"a": 1, "b": -3, "c": 2}}'
+Invoke-WebRequest -Uri "http://127.0.0.1:8000/functions/" -Method POST -ContentType "application/json" -Body $body
+
+# Выполнить функцию
+$body2 = '{"input_values": {"x": 2}, "param_values": {"a": 1, "b": -3, "c": 1}}'
+Invoke-WebRequest -Uri "http://127.0.0.1:8000/functions/quadratic/execute" -Method POST -ContentType "application/json" -Body $body2
 ```
 
 > 💡 Документация API доступна по адресу:  
 > <http://localhost:8000/docs> (Swagger UI)
 
 ---
-
-Всё готово! Приятной работы 🚀

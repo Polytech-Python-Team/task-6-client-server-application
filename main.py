@@ -25,7 +25,7 @@ async def get_function_by_name(func_name: str):
     return func
 
 
-@app.get("/functions/{func_identifierORname}", response_model=FunctionResponse)
+@app.get("/functions/{func_identifier}", response_model=FunctionResponse)
 async def get_function(func_identifier: str):
     """Получить информацию о функции по имени или ID."""
     func = func_manager.get_function(func_identifier)
@@ -40,7 +40,7 @@ async def list_functions():
     return func_manager.list_functions()
 
 
-@app.delete("/functions/{func_identifierORname}", status_code=204)
+@app.delete("/functions/{func_identifier}", status_code=204)
 async def delete_function(func_identifier: str):
     """Удалить функцию по имени или ID."""
     if not func_manager.delete_function(func_identifier):
@@ -48,7 +48,7 @@ async def delete_function(func_identifier: str):
     return {"message": "Функция удалена"}
 
 
-@app.post("/functions/{func_identifierORname}/execute", response_model=FunctionExecuteResponse)
+@app.post("/functions/{func_identifier}/execute", response_model=FunctionExecuteResponse)
 async def execute_function(func_identifier: str, request: FunctionExecuteRequest):
     """Выполнить функцию по имени или ID."""
     try:

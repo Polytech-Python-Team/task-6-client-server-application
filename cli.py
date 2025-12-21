@@ -26,9 +26,9 @@ def create(name, code, input_param, param_name, output_type, description):
     function_create = FunctionCreate(metadata=metadata, code=code)
     try:
         result = func_manager.create_function(function_create)
-        click.echo(f"✅ Функция '{result.metadata.name}' успешно создана.")
+        click.echo(f"Функция '{result.metadata.name}' успешно создана.")
     except Exception as e:
-        click.echo(f"❌ Ошибка: {e}")
+        click.echo(f"Ошибка: {e}")
 
 
 @cli.command()
@@ -37,14 +37,14 @@ def info(func_name):
     """Получить информацию о функции."""
     func = func_manager.get_function(func_name)
     if not func:
-        click.echo(f"❌ Функция '{func_name}' не найдена.")
+        click.echo(f"Функция '{func_name}' не найдена.")
         return
-    click.echo(f"🔹 Имя: {func.metadata.name}")
-    click.echo(f"📝 Описание: {func.metadata.description}")
-    click.echo(f"📊 Входные параметры: {func.metadata.signature.input_params}")
-    click.echo(f"⚙️  Параметры: {func.metadata.signature.param_names}")
-    click.echo(f"📈 Тип выхода: {func.metadata.signature.output_type}")
-    click.echo(f"🧩 Код:\n{func.code}")
+    click.echo(f"Имя: {func.metadata.name}")
+    click.echo(f"Описание: {func.metadata.description}")
+    click.echo(f"Входные параметры: {func.metadata.signature.input_params}")
+    click.echo(f"Параметры: {func.metadata.signature.param_names}")
+    click.echo(f"Тип выхода: {func.metadata.signature.output_type}")
+    click.echo(f"Код:\n{func.code}")
 
 
 @cli.command()
@@ -77,9 +77,9 @@ def execute(func_name, input, param):
     request = FunctionExecuteRequest(input_values=input_dict, param_values=param_dict)
     try:
         result = func_manager.execute_function(func_name, request)
-        click.echo(f"✅ Результат: {result.result} (время выполнения: {result.execution_time_ms:.2f} мс)")
+        click.echo(f"Результат: {result.result} (время выполнения: {result.execution_time_ms:.2f} мс)")
     except Exception as e:
-        click.echo(f"❌ Ошибка: {e}")
+        click.echo(f"Ошибка: {e}")
 
 
 @cli.command()
@@ -87,9 +87,9 @@ def execute(func_name, input, param):
 def delete(func_name):
     """Удалить функцию."""
     if func_manager.delete_function(func_name):
-        click.echo(f"✅ Функция '{func_name}' удалена.")
+        click.echo(f"Функция '{func_name}' удалена.")
     else:
-        click.echo(f"❌ Функция '{func_name}' не найдена.")
+        click.echo(f"Функция '{func_name}' не найдена.")
 
 
 if __name__ == '__main__':
